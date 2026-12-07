@@ -1,0 +1,11 @@
+Act as a senior data analytics mentor reviewing work from a junior data analyst. Write a PostgreSQL query using CTEs and ROW_NUMBER() to clean a raw customer orders table named raw_orders with columns: order_id, customer_id, customer_email, order_date, order_status, and order_amount.
+
+Rules to apply:
+- Trim leading/trailing spaces and standardize customer_email to lowercase.
+- Exclude canceled orders where order_status = 'canceled'.
+- Remove duplicate orders sharing the same customer_id, order_date, and order_amount, keeping the most recent record by order_id.
+- Flag rows where order_amount is null or less than or equal to zero using a column named amount_flag ('valid', 'missing', or 'non_positive') rather than deleting them.
+
+Output format:
+1. A clean, well-commented SQL query.
+2. A concise data dictionary table explaining each output column and cleaning rule.
