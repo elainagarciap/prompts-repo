@@ -1,0 +1,65 @@
+WITH standardized_orders AS (
+    -- Step 1: Normalize text fields and filter out canceled orders
+    SELECT
+        order_id,
+        customer_id,
+        NULLIF(LOWER(TRIM(customer_email)), '') AS customer_email,
+        order_date,
+        LOWER(TRIM(order_status)) AS order_status,
+        order_amount
+    FROM raw_orders
+    WHERE LOWER(TRIM(COALESCE(order_status, ''))) <> 'canceled'
+),
+flagged_orders AS (
+    -- Step 2: Flag missing or non-positive amounts while retaining rows for auditability
+    SELECT
+        order_id,
+        customer_id,
+        customer_email,
+        order_date,
+        order_status,
+        order_amount,
+CASE 
+WHEN order_amount IS NULL THEN 'missing' 
+WHEN order_amount < 0 THEN 'negative' 
+WHEN order_amount = 0 THEN 'zero' 
+WHEN order_status NOT IN ('completed', 'shipped', 'delivered') THEN 'unapproved_status' ELSE 'valid' END AS amount_flag 
+       CASE
+            WHEN order_amount IS NULL THEN 'missing'
+            WHEN order_amount <= 0 THEN 'non_positive'
+            ELSE 'valid'
+        END AS amount_flag
+    FROM standardized_orders
+),
+deduped_orders AS (
+    -- Step 3: Rank duplicate orders by customer, date, and amount; keep latest order_id
+    SELECT
+        order_id,
+        customer_id,
+        customer_email,
+        order_date,
+        order_status,
+        order_amount,
+        amount_flag,
+ROW_NUMBER() OVER (
+ PARTITION BY customer_id, order_date::date, order_amount 
+ORDER BY order_id DESC NULLS LAST 
+) AS row_num 
+        ROW_NUMBER() OVER (
+            PARTITION BY customer_id, order_date, order_amount
+            ORDER BY order_id DESC
+        ) AS row_num
+    FROM flagged_orders
+)
+-- Final output: return only the highest-ranked record per duplicate group
+SELECT
+    order_id,
+    customer_id,
+    customer_email,
+    order_date,
+    order_status,
+    order_amount,
+    amount_flag
+FROM deduped_orders
+WHERE row_num = 1
+ORDER BY order_date DESC, order_id DESC;

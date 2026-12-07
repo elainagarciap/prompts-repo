@@ -54,13 +54,3 @@ SELECT
 FROM deduped_orders
 WHERE row_num = 1
 ORDER BY order_date DESC, order_id DESC;
-
-Data Dictionary
-Output Column	Source	Type	Cleaning & Business Rule
-order_id	raw_orders.order_id	Identifier / Integer	Retained from the surviving row; used with DESC ordering in ROW_NUMBER() to keep the highest (most recent) order ID per duplicate group.
-customer_id	raw_orders.customer_id	Identifier / Integer	Part of the deduplication partition key (customer_id, order_date, order_amount).
-customer_email	raw_orders.customer_email	Text	Trimmed of leading/trailing spaces, converted to lowercase, and converted from blank strings to NULL.
-order_date	raw_orders.order_date	Date / Timestamp	Part of the deduplication partition key (customer_id, order_date, order_amount).
-order_status	raw_orders.order_status	Text	Trimmed and lowercased; rows matching 'canceled' are excluded before flagging and deduplication.
-order_amount	raw_orders.order_amount	Numeric	Retained as-is (including NULL and values less than or equal to zero) and used in the deduplication partition key.
-amount_flag	Derived (CASE)	Text	Labels order_amount as 'missing' when NULL, 'non_positive' when less than or equal to zero, and 'valid' for positive values.
