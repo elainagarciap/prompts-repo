@@ -20,10 +20,10 @@ flagged_orders AS (
         order_status,
         order_amount,
 CASE 
-WHEN order_amount IS NULL THEN 'missing' 
-WHEN order_amount < 0 THEN 'negative' 
-WHEN order_amount = 0 THEN 'zero' 
-WHEN order_status NOT IN ('completed', 'shipped', 'delivered') THEN 'unapproved_status' ELSE 'valid' END AS amount_flag 
+    WHEN order_amount IS NULL THEN 'missing' 
+    WHEN order_amount < 0 THEN 'negative' 
+    WHEN order_amount = 0 THEN 'zero' 
+    WHEN order_status NOT IN ('completed', 'shipped', 'delivered') THEN 'unapproved_status' ELSE 'valid' END AS amount_flag 
        CASE
             WHEN order_amount IS NULL THEN 'missing'
             WHEN order_amount <= 0 THEN 'non_positive'
