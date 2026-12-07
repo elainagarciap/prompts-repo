@@ -54,3 +54,23 @@ SELECT
 FROM deduped_orders
 WHERE row_num = 1
 ORDER BY order_date DESC, order_id DESC;
+
+RAW_ORDERS CLEANING QUERY - UPDATED DATA DICTIONARY
+================================================================================
+
+Output Column | Source                  | Type                 | Cleaning & Business Rule
+--------------+-------------------------+----------------------+-------------------------------------------------------------------------------
+order_id      | raw_orders.order_id     | Identifier / Integer | Retained from the surviving row; used with DESC NULLS LAST in
+              |                         |                      | ROW_NUMBER() to keep the highest order ID per duplicate group.
+customer_id   | raw_orders.customer_id  | Identifier / Integer | Part of the deduplication partition key (customer_id, order_date::date,
+              |                         |                      | order_amount).
+customer_email| raw_orders.customer_email| Text                | Trimmed of leading/trailing spaces, converted to lowercase, and
+              |                         |                      | converted from blank strings to NULL.
+order_date    | raw_orders.order_date   | Date / Timestamp     | Retained as-is in the output; cast to order_date::date inside
+              |                         |                      | ROW_NUMBER() so same-day orders share a partition key.
+order_status  | raw_orders.order_status | Text                 | Trimmed and lowercased; rows matching 'canceled' are excluded before
+              |                         |                      | flagging and deduplication.
+order_amount  | raw_orders.order_amount | Numeric              | Retained as-is (including NULL, negative, and zero values) and used in
+              |                         |                      | the deduplication partition key.
+amount_flag   | Derived (CASE)          | Text                 | Labels order_amount as 'missing' when NULL, 'negative' when less than
+              |                         |                      | zero, 'zero' when equal to zero, and 'valid' for positive values.
